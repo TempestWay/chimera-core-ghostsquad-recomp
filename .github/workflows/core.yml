@@ -1,0 +1,53 @@
+name: Ghost Squad offline
+on: [push, workflow_dispatch]
+permissions:
+  contents: read
+jobs:
+  core:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Dependencies
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y ninja-build lld
+          checkout(){
+            git init -q "$3"
+            git -C "$3" fetch -q --depth 1 "https://github.com/$1.git" "$2"
+            git -C "$3" checkout -q FETCH_HEAD
+          }
+          checkout KG2G/ghostsquad-recomp abcb5b9e2fbfc7fe43c9f6784d1229bb3728c2ed ../GhostSquad-source
+          checkout ToolAssisted-run/chimera 5a6fd7f1584a10dc4ead4df0f5e06d3562d80660 ../VCOP3/kit
+          checkout ToolAssisted-run/chimera-common-minibox a6406c9cc467be74f0d9c052066a1a9fb5e469bb ../VCOP3/kit/extern/chimera-common-minibox
+          pip install --target build/standalone/deps ziglang==0.13.0
+          checkout rtissera/libchdr v0.3.0 build/deps/libchdr
+          checkout libsdl-org/SDL release-3.4.0 build/deps/SDL3-3.4.0
+          checkout nothings/stb 6b5799bae8a1fe3792691ef4b72ae26434c3e799 build/deps/stb
+          checkout iryoku/smaa 71c806a838bdd7d517df19192a20f0c61b3ca29d build/deps/smaa
+          mkdir -p build/native/smaa
+          { echo 'static const char kSmaaHlsl[]=R"SMAA('; cat build/deps/smaa/SMAA.hlsl; echo ')SMAA";'; } > build/native/smaa/smaa_hlsl.inc
+          python standalone/build.py
+      - uses: actions/cache/restore@v4
+        id: lift
+        with:
+          path: build/standalone/lifted
+          key: gsq-lift-1-${{ hashFiles('generated/*','bus.hpp') }}
+      - name: Compile guest functions
+        if: steps.lift.outputs.cache-hit != 'true'
+        run: ninja -f build/standalone/port.ninja -j 3 lifted
+      - uses: actions/cache/save@v4
+        if: steps.lift.outputs.cache-hit != 'true'
+        with:
+          path: build/standalone/lifted
+          key: gsq-lift-1-${{ hashFiles('generated/*','bus.hpp') }}
+      - name: Build miniBox core
+        run: |
+          ninja -f build/standalone/port.ninja -k 0 -j 3 core
+          python standalone/package.py build/ghostsquad-recomp.chimeraCore
+      - uses: actions/upload-artifact@v7
+        with:
+          name: ghostsquad-recomp
+          path: build/ghostsquad-recomp.chimeraCore
+          if-no-files-found: error
