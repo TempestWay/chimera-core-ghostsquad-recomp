@@ -3,8 +3,8 @@
     "GSQ Mouse": {
       "P1 Trigger": "WMouse L",
       "P1 Reload": "WMouse R",
-      "P1 Change": "WMouse M",
-      "P1 Pedal": "Space",
+      "P1 Action": "WMouse M",
+      "P1 Fire Mode": "Space",
       "P1 Start": "1",
       "P1 Coin": "5"
     }

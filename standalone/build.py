@@ -2,7 +2,7 @@ from pathlib import Path as P
 import os,re
 os.chdir(P(__file__).resolve().parents[1])
 b=P('build/standalone')
-m=P('../VCOP3/kit/extern/chimera-common-minibox')
+m=P('build/kit/extern/chimera-common-minibox')
 mus=m/'extern/musl'
 z=b/'deps/ziglang/lib'
 rt=P('../GhostSquad-source/runtime')
@@ -49,14 +49,19 @@ def group(name,sources,flags):
     lines.append('build '+name+': phony '+' '.join(objs))
     return objs
 assert P('generated/func_table.cpp').is_file()
-lift=group('lifted',sorted(P('generated').glob('*.cpp')),cxx+' '+game)
+generated=sorted(P('generated').glob('*.cpp'))
+if os.getenv('GSQ_USE_CACHE')=='true':
+    lift=[f'{b}/lifted/{p.stem}.o' for p in generated]
+    assert all(P(obj).is_file() for obj in lift)
+else:
+    lift=group('lifted',generated,cxx+' '+game)
 pm=group('math',lib.glob('*.c'),f'-I{lib}/shim -Dhidden= -fno-builtin')
 def finish():write(b/'port.ninja','\n'.join(lines).replace('\\','/')+'\n')
 finish()
 
 
 def archive(name,objs):
-    lines.extend(['rule ar'+name,'  command = llvm-ar rcs $out @$out.rsp','  rspfile = $out.rsp','  rspfile_content = $in',f'build {b}/{name}.a: ar{name} '+' '.join(objs)])
+    lines.extend(['rule ar'+name,'  command = ar rcs $out @$out.rsp','  rspfile = $out.rsp','  rspfile_content = $in',f'build {b}/{name}.a: ar{name} '+' '.join(objs)])
     return str(b/f'{name}.a')
 base={p.stem:p for p in mus.glob('src/*/*.c')}
 for p in mus.glob('src/*/waterbox/*'):
@@ -71,7 +76,7 @@ libcpp=archive('libcpp',cppobj)
 lines.append(f'build sysroot: phony {libc} {libcpp} startup')
 finish()
 write(b/'linux/futex.h','#define FUTEX_WAIT_PRIVATE 128\n#define FUTEX_WAKE_PRIVATE 129\n')
-rtfiles='det dispatch game_overlay gpu/frame_match game_state hooks loader scheduler pause kernel/clock_trace kernel/io kernel/ke kernel/kernel kernel/misc kernel/mm kernel/objects kernel/ps kernel/rtl io/baseboard io/jvs io/mediaboard io/ohci io/usb audio/aci audio/apu gpu/gl_backend gpu/grade gpu/smaa gpu/crosshair_image gpu/gl_device gpu/nv2a gpu/pgraph gpu/timed_device gpu/vk_device_stub'.split()
+rtfiles='det dispatch game_overlay gpu/frame_match game_state hooks loader scheduler pause kernel/clock_trace kernel/io kernel/ke kernel/kernel kernel/misc kernel/mm kernel/objects kernel/ps kernel/rtl io/baseboard io/cards io/jvs io/mediaboard io/ohci io/usb audio/aci audio/apu gpu/gl_backend gpu/grade gpu/smaa gpu/crosshair_image gpu/gl_device gpu/nv2a gpu/pgraph gpu/timed_device gpu/vk_device_stub'.split()
 import runpy
 runpy.run_path('standalone/patch.py')
 def source(n):
@@ -79,20 +84,20 @@ def source(n):
     if n in ("game_state.cpp","hooks.cpp","training.cpp","ninja.cpp"):return P("../GhostSquad-source/games/ghostsquad")/n
     p=b/'port'/n
     return p if p.exists() else rt/'src'/n
-rtflags=cxx+f' -I{b}/port -I{rt}/src/kernel -I{rt}/src/gpu '+game+' -Ibridge -Ibuild/gl/include -Ibuild/deps/SDL3-3.4.0/include -Ibuild/deps/stb -Ibuild/deps/smaa/Textures -Ibuild/native/smaa'
+rtflags=cxx+f' -I{b}/port -I{rt}/src/kernel -I{rt}/src/gpu '+game+' -Ibridge -Ibuild/kit/extern/glad/include -Ibuild/deps/SDL3-3.4.0/include -Ibuild/deps/stb -Ibuild/deps/smaa/Textures -Ibuild/native/smaa'
 rtobjs=group('game',[source(n) for n in rtfiles]+[P('bus.cpp'),b/'port/xbe.cpp'],rtflags)
 finish()
 
 
 import subprocess,sys
 gen=m/'source/gl/gen-gl-bridge.py'
-header=P('../VCOP3/kit/extern/glad/include/glad/gl.h')
+header=P('build/kit/extern/glad/include/glad/gl.h')
 points=m/'source/gl/gl-entry-points.txt'
 guest=b/'gl-bridge-guest.cpp'
 if not guest.exists() or guest.stat().st_mtime < max(f.stat().st_mtime for f in (gen,header,points)):
     subprocess.run([sys.executable,gen,header,points,b],check=True)
-glflags=f'-I{m}/source/gl -I../VCOP3/kit/extern/glad/include'
-globj=group('gl',[P('../VCOP3/kit/extern/glad/src/gl.c')],glflags)
+glflags=f'-I{m}/source/gl -Ibuild/kit/extern/glad/include'
+globj=group('gl',[P('build/kit/extern/glad/src/gl.c')],glflags)
 chd=P('build/deps/libchdr')
 extra=f'-I{chd}/include -I{chd}/deps/miniz-3.1.1 -I{chd}/deps/lzma-25.01/include -I{chd}/deps/zstd-1.5.7 -I{m}/extern/jsmn -D_FILE_OFFSET_BITS=64'
 co=group('chdr',sorted((chd/'src').glob('libchdr_*.c'))+[chd/'deps/miniz-3.1.1/miniz.c',chd/'deps/zstd-1.5.7/zstddeclib.c',chd/'deps/lzma-25.01/src/LzmaDec.c'],extra+' -D_GNU_SOURCE')
@@ -104,3 +109,5 @@ libfs=archive('libfs',fsobj)
 args=' '.join(startup+rtobjs+globj+wb+co+lift+pm+abiobj+[libcpp,libfs,libc])
 lines.extend(['rule link',f'  command = ld.lld -static --gc-sections --error-limit=0 --build-id=sha1 -T {m}/source/guest/linkscript.T -u Init -u StateSaving -u StateLoaded -u FrameAdvance -u SetGpuBridge -u GetLoadError -u SetButton -u SetAxis -u GetVideoBgra -u GetVideoWidth -u GetVideoHeight -u GetAudio -u GetAudioSampleCount -u GetMemoryDomainCount -u GetMemoryDomainName -u GetMemoryDomainPtr -u GetMemoryDomainSize -u GetMemoryDomainWritable -u __wbxsysinfo -o $out @$out.rsp','  rspfile = $out.rsp','  rspfile_content = $in',f'build {b}/core.wbx: link {args}',f'build core: phony {b}/core.wbx'])
 finish()
+
+

@@ -73,6 +73,18 @@ def restore_backend(s):
         s=s.replace(key,key+f'\n    static unsigned seen_{var}=0; if(seen_{var}!=wb_generation){{seen_{var}=wb_generation;{var}={{}};}}')
     return '#include "game_overlay.h"\nvoid wb_finish();\nvoid wb_transfer(unsigned,int,int,unsigned*,bool,bool);\n'+s+'\n#include "restore.inc"\n'
 overlay('gpu/gl_backend.cpp',restore_backend)
+# Cards belong to the guest state. Never access an external card folder.
+def cards(s):
+    return (s[:s.index('// CRC-32')]+s[s.index('std::vector<uint8_t> blank_card'):s.index('void ensure_loaded')]+
+            '}\n'+s[s.index('// Slot state'):s.index('    ensure_loaded(p);')]+
+            """    const char* value=std::getenv("GSQUAD_IC_CARDS");
+    if(!value || *value!='1')return false;
+    if(g_slot[p].data.empty())g_slot[p].data=blank_card(1000+p);
+    return true;
+}
+"""+s[s.index('void serial('):].replace('return s.file.empty() || save_file(fs::path(folder()) / s.file, s.data);','return true;'))
+mod('io/cards.cpp',cards)
+
 for dest,text in pending.items():
     if not dest.exists() or dest.read_text(encoding='utf8',errors='replace')!=text:dest.write_text(text,encoding='utf8')
 
@@ -85,3 +97,4 @@ importer=importer.replace('size_t size = 0;', 'if(mz_zip_reader_is_file_a_direct
 importer=importer.replace('d.hunk_bytes =','if(h->hunkbytes<2448||h->hunkbytes%2448)return false; d.hunk_bytes =').replace('std::vector<u8> dir(root_size);','if(root_size>1048576)return {}; std::vector<u8> dir(root_size);').replace('        IsoFile f;', '        if(len<33||o+len>dir.size()||dir[o+32]>len-33)return {}; IsoFile f;')
 p=b/'import.inc'
 if not p.exists() or p.read_text()!=importer:p.write_text(importer)
+

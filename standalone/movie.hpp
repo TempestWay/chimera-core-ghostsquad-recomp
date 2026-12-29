@@ -3,6 +3,7 @@
 #include "gpu/crosshair_image.h"
 #include <cmath>
 namespace disk { std::map<std::string,std::string> metadata(const char*,bool); }
+namespace gsq {bool gameplay_active();}
 namespace wb {
 using namespace gsq;
 static int width=640,height=480;
@@ -14,7 +15,7 @@ static void configureMovie(){
     auto opts=disk::metadata("settings",false);
     auto slots=disk::metadata("slots",true);
     // Only pass the declared settings into the recomp.
-    for(auto name:{"res_scale","widescreen","movie_wide","wide_hud","anisotropic","smaa","gamma","contrast","brightness","crosshair","crosshair_style","crosshair_color_p1","crosshair_color_p2","crosshair_size","show_gun","freeplay","difficulty","life","advertise_sound","region","cheat_ammo","cheat_lives","cheat_levels","cheat_weapons","cheat_costumes","cheat_turbo"}){
+    for(auto name:{"res_scale","widescreen","movie_wide","wide_hud","anisotropic","smaa","gamma","contrast","brightness","crosshair","crosshair_style","crosshair_color_p1","crosshair_color_p2","crosshair_size","show_gun","freeplay","difficulty","life","advertise_sound","region","ic_cards","cheat_ammo","cheat_lives","cheat_levels","cheat_weapons","cheat_costumes","cheat_turbo"}){
         auto value=opts[name];if(value.empty())continue;
         std::string env="GSQUAD_";for(char c:std::string(name))env+=char(toupper(c));
         setenv(env.c_str(),value.c_str(),1);
@@ -36,8 +37,9 @@ static void configureMovie(){
     gpu::grade::set(number("brightness",0),number("contrast",1),number("gamma",1));
     cursorSize=std::clamp(number("crosshair_size",1),0.25f,4.f);
     auto mode=opts["crosshair"];
-    mask=mode=="off"?0:mode=="p1"?1:mode=="p2"?2:3;
+    mask=(mode=="off"||mode=="none")?0:mode=="p1"?1:mode=="p2"?2:3;
     gpu::pgraph::glb::configure();
+    gpu::pgraph::glb::show_game_cursor(gpu::crosshair::game_style()?mask:0,mode=="none"?0:3&~mask);
     height=480*std::clamp(int(number("res_scale",1)),1,8);
     width=std::min(8960,2*int(std::lround(height*2./3/gpu::pgraph::glb::widescreen_factor())));
     pixels.resize(width*height);
@@ -70,6 +72,7 @@ static void capture(unsigned addr){
 }
 static void drawCursor(int p,int ax,int ay){
     if(!(mask&(1<<p)))return;
+    if(gpu::crosshair::game_style()&&(!gameplay_active()||gpu::pgraph::glb::game_cursor_shown(p)))return;
     int x=int(std::lround(ax*(width-1)/639.)),y=int(std::lround(ay*(height-1)/479.));
     auto dot=[&](int dx,int dy,unsigned color){
         if(unsigned(x+dx)<unsigned(width)&&unsigned(y+dy)<unsigned(height))pixels[(y+dy)*width+x+dx]=color|0xff000000;
@@ -87,3 +90,4 @@ static void drawCursor(int p,int ax,int ay){
     }
 }
 }
+

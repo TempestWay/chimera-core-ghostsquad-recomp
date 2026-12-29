@@ -15,7 +15,7 @@ def config():
     ctl['mnemonics'].update({'Turbo':'U','Fast Forward':'F'})
     settings=cfg['settings']
     source=(root/'../GhostSquad-source/runtime/src/settings.cpp').read_text(encoding='utf8')
-    keys='res_scale widescreen movie_wide wide_hud anisotropic smaa gamma contrast brightness crosshair crosshair_style crosshair_color_p1 crosshair_color_p2 crosshair_size show_gun freeplay difficulty_preset difficulty life advertise_sound region cheat_ammo cheat_lives cheat_levels cheat_weapons cheat_costumes cheat_turbo cheat_fast_forward'
+    keys='res_scale widescreen movie_wide wide_hud anisotropic smaa gamma contrast brightness crosshair crosshair_style crosshair_color_p1 crosshair_color_p2 crosshair_size show_gun freeplay difficulty_preset difficulty life advertise_sound region ic_cards cheat_ammo cheat_lives cheat_levels cheat_weapons cheat_costumes cheat_turbo cheat_fast_forward'
     for name in keys.split():
         row=source.split('    {"'+name+'", ',1)[1].split('\n    {"',1)[0]
         group,title=re.match(r'[^,]+, "([^"]+)", "([^"]+)"',row).groups()
@@ -52,10 +52,11 @@ def package(dest):
             texts[k]=label
             opt['optionLabels'][value]=k
     files={'waterbox.config':json.dumps(cfg).encode(),'file_slots.json':json.dumps(dict(slots=slots)).encode(),
-           'languages/en.json':json.dumps(dict(texts=texts)).encode(),'JSMN.txt':(root/'../VCOP3/kit/extern/chimera-common-minibox/extern/jsmn/LICENSE').read_bytes(),
+           'languages/en.json':json.dumps(dict(texts=texts)).encode(),'JSMN.txt':(root/'build/kit/extern/chimera-common-minibox/extern/jsmn/LICENSE').read_bytes(),
            'default_keybinds.json':(src/'default_keybinds.json').read_bytes(),'LICENSES.md':(src/'LICENSES.md').read_bytes(),
            'core.wbx':(root/'build/standalone/core.wbx').read_bytes()}
     for f in (root/'build/deps/libchdr').glob('LICENSE*'):files['libchdr/'+f.name]=f.read_bytes()
     with zipfile.ZipFile(dest,'w') as z:
         for name,data in files.items():z.writestr(zipfile.ZipInfo(name),data,compress_type=zipfile.ZIP_DEFLATED)
 if __name__=='__main__':package(sys.argv[1])
+

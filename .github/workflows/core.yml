@@ -19,8 +19,8 @@ jobs:
             git -C "$3" checkout -q FETCH_HEAD
           }
           checkout KG2G/ghostsquad-recomp abcb5b9e2fbfc7fe43c9f6784d1229bb3728c2ed ../GhostSquad-source
-          checkout ToolAssisted-run/chimera 5a6fd7f1584a10dc4ead4df0f5e06d3562d80660 ../VCOP3/kit
-          checkout ToolAssisted-run/chimera-common-minibox a6406c9cc467be74f0d9c052066a1a9fb5e469bb ../VCOP3/kit/extern/chimera-common-minibox
+          checkout ToolAssisted-run/chimera 414da0c9bec8a994f3ed41e0c2044f04c3d8afdb build/kit
+          checkout ToolAssisted-run/chimera-common-minibox d675069680e060c1307453bc2833b99f3006594e build/kit/extern/chimera-common-minibox
           pip install --target build/standalone/deps ziglang==0.13.0
           checkout rtissera/libchdr v0.3.0 build/deps/libchdr
           checkout libsdl-org/SDL release-3.4.0 build/deps/SDL3-3.4.0
@@ -44,6 +44,7 @@ jobs:
           key: gsq-lift-1-${{ hashFiles('generated/*','bus.hpp') }}
       - name: Build miniBox core
         run: |
+          GSQ_USE_CACHE=${{ steps.lift.outputs.cache-hit }} python standalone/build.py
           ninja -f build/standalone/port.ninja -k 0 -j 3 core
           python standalone/package.py build/ghostsquad-recomp.chimeraCore
       - uses: actions/upload-artifact@v7

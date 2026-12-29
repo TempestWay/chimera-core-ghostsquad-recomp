@@ -23,6 +23,7 @@ void port_out(Cpu&,u32 p,u32 v,unsigned size){
     for(auto& d:ports)if(p-d.base<d.size&&d.write)return d.write(d.context,p,v,size);
 }
 namespace platform{
+int open_file_count(){return 0;}
 void sleep_for(std::chrono::nanoseconds d){if(d.count()>0)std::this_thread::sleep_for(d);}
 void sleep_until(std::chrono::steady_clock::time_point t){std::this_thread::sleep_until(t);}
 void set_thread_priority(Priority){}
@@ -37,6 +38,7 @@ void end(const char*){}
 }
 namespace profiler{void thread_start(const char*){} void vblank(long){}}
 namespace netplay{
+bool pause_from_peer(){return false;}
 bool sync_active(){return false;}
 bool in_game(){return false;}
 bool is_host(){return true;}
@@ -46,6 +48,7 @@ int my_player(){return 0;}
 void sync_frame(uint64_t,io::PadFrame*){}
 }
 namespace io::input{
+void set_shared_start_blocked(int,bool){}
 double take_loop_gap_ms(){return 0;}
 void test_gun_error(float& x,float& y){x=y=0;}
 void calibration_offset(int,float& x,float& y){x=y=0;}
