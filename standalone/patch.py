@@ -95,6 +95,11 @@ importer=between('using u8 =','Progress g_progress')+between('struct Sha1','std:
 importer+='bool read_pic(const string& path,vector<u8>& out,string& err){\n'+between('    mz_zip_archive z','// ---------------------------------------------------------------- FATX')
 importer=importer.replace('size_t size = 0;', 'if(mz_zip_reader_is_file_a_directory(&z,i)) continue; mz_zip_archive_file_stat info{}; if(!mz_zip_reader_file_stat(&z,i,&info)||info.m_uncomp_size!=16400){err="Invalid Ghost Squad PIC size (expected 16400 bytes)";mz_zip_reader_end(&z);return false;} size_t size = 0;')
 importer=importer.replace('d.hunk_bytes =','if(h->hunkbytes<2448||h->hunkbytes%2448)return false; d.hunk_bytes =').replace('std::vector<u8> dir(root_size);','if(root_size>1048576)return {}; std::vector<u8> dir(root_size);').replace('        IsoFile f;', '        if(len<33||o+len>dir.size()||dir[o+32]>len-33)return {}; IsoFile f;')
+# Use the Ghost Squad installer's original PIC reader after verifying the dump.
+importer+='\nbool disc_files(const vector<u8>& pic,Disc& disc,IsoFile& volume,unique_ptr<Des>& cipher,string& err){\n'
+importer+='    auto fail=[&](string msg){err=msg;return false;};\n    auto iso=iso_root(disc);\n'
+importer+=between('    // The PIC program answers','    // 3. Decrypt').replace('    std::vector<u8> kf(iso[key_file].size);','    if(iso[key_file].size < 224) return fail("Short directory record"); std::vector<u8> kf(224);').replace('    disc.read(iso[key_file].lba, 0, kf.size(), kf.data());','    if(!disc.read(iso[key_file].lba, 0, kf.size(), kf.data())) return fail("GD-ROM read failed");')
+importer+='    volume=iso[game_file];cipher=make_unique<Des>(key);return true;\n}\n'
 p=b/'import.inc'
 if not p.exists() or p.read_text()!=importer:p.write_text(importer)
 
