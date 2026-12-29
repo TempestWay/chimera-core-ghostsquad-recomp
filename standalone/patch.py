@@ -93,8 +93,9 @@ src=(rt/'install.cpp').read_text(encoding='utf8')
 def between(a,b):return src[src.index(a):src.index(b,src.index(a))]
 importer=between('using u8 =','Progress g_progress')+between('struct Sha1','std::string sha1_file')+between('// ---------------------------------------------------------------- DES','bool read_pic')
 importer+='bool read_pic(const string& path,vector<u8>& out,string& err){\n'+between('    mz_zip_archive z','// ---------------------------------------------------------------- FATX')
-importer=importer.replace('size_t size = 0;', 'if(mz_zip_reader_is_file_a_directory(&z,i)) continue; mz_zip_archive_file_stat info{}; if(!mz_zip_reader_file_stat(&z,i,&info)||info.m_uncomp_size>4096) return mz_zip_reader_end(&z),false; size_t size = 0;')
+importer=importer.replace('size_t size = 0;', 'if(mz_zip_reader_is_file_a_directory(&z,i)) continue; mz_zip_archive_file_stat info{}; if(!mz_zip_reader_file_stat(&z,i,&info)||info.m_uncomp_size!=16400){err="Invalid Ghost Squad PIC size (expected 16400 bytes)";mz_zip_reader_end(&z);return false;} size_t size = 0;')
 importer=importer.replace('d.hunk_bytes =','if(h->hunkbytes<2448||h->hunkbytes%2448)return false; d.hunk_bytes =').replace('std::vector<u8> dir(root_size);','if(root_size>1048576)return {}; std::vector<u8> dir(root_size);').replace('        IsoFile f;', '        if(len<33||o+len>dir.size()||dir[o+32]>len-33)return {}; IsoFile f;')
 p=b/'import.inc'
 if not p.exists() or p.read_text()!=importer:p.write_text(importer)
+
 
