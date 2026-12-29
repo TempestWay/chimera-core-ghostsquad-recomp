@@ -1,12 +1,12 @@
 from pathlib import Path as P
 import struct, subprocess, sys
-from package import package
+from shutil import copyfile
 
 b=P('build/standalone').resolve()
 d=P('build/roms').resolve()
 runner=P(r'H:\EMULADORES\chimera Nightly 2026-12-12 (414da0c9)\bin\chimera-run.exe')
 core=b/'dev.chimeraCore'
-package(core)
+copyfile(b.parent/'ghostsquad-recomp.chimeraCore',core)
 proj=b/'test-aim.chimeraProject'
 movie=b/'test-aim.txt'
 def frame(i):
@@ -29,3 +29,4 @@ with (b/'play.log').open('wb') as f:
 status=struct.unpack('<12I',(b/'play.bin').read_bytes())
 print(status)
 assert status[0]==n and status[3]==1
+

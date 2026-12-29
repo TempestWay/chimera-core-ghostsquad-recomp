@@ -28,7 +28,7 @@ void sleep_for(std::chrono::nanoseconds d){if(d.count()>0)std::this_thread::slee
 void sleep_until(std::chrono::steady_clock::time_point t){std::this_thread::sleep_until(t);}
 void set_thread_priority(Priority){}
 bool coarse_sleep(){return false;}
-double memory_mb(){return 128;}
+double memory_mb(){return 256;}
 void relaunch(bool,bool){fprintf(stderr,"[core] guest reboot requested\n");}
 }
 namespace log{
@@ -70,3 +70,4 @@ extern "C" __int128 __divti3(__int128 a,__int128 b){
     Big q=__udivti3(a<0?-Big(a):Big(a),b<0?-Big(b):Big(b));
     return (a<0)!=(b<0)?-q:q;
 }
+

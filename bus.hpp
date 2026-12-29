@@ -18,9 +18,12 @@ inline unsigned count{};
 inline bool fits(uint32_t offset, size_t bytes, uint32_t size) {
     return offset < size && bytes <= size - offset;
 }
+inline uint32_t mirror_size(uint32_t base) {
+    return base==0xF0000000u ? mem::kRamSize : mem::kMemSize;
+}
 inline uint8_t* ram(uint32_t address, size_t bytes) {
     for (auto base : mem::kRamMirrors)
-        if (fits(address-base,bytes,mem::kRamSize))
+        if (fits(address-base,bytes,mirror_size(base)))
             return g_mem + (address-base);
     if (fits(address-alias.base,bytes,alias.size))
         return g_mem + alias.offset + (address-alias.base);
@@ -73,3 +76,4 @@ template<class T> inline void wr(uint32_t a,T v) {
     } else std::abort();
 }
 }
+

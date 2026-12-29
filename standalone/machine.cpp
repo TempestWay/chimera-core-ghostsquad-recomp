@@ -138,6 +138,7 @@ API int GetAudioSampleCount(){return 800;}
 API int GetMemoryDomainCount(){return 2;}
 API const char* GetMemoryDomainName(int i){return i?"RAM":"Status";}
 API void* GetMemoryDomainPtr(int i){return i?(void*)g_mem:(void*)stats;}
-API long GetMemoryDomainSize(int i){return i?mem::kRamSize:sizeof stats;}
+API long GetMemoryDomainSize(int i){return i?mem::kMemSize:sizeof stats;}
 API int GetMemoryDomainWritable(int i){return 0;}
 }
+
